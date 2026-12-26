@@ -18,7 +18,7 @@ export default function WorkPage() {
   }));
 
   return (
-    <main style={{ paddingBlock: "var(--space-3xl)" }}>
+    <main style={{ paddingBlock: "var(--space-xl)" }}>
       <div
         className="mx-auto"
         style={{

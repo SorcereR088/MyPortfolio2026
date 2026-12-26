@@ -1,7 +1,24 @@
+import { Children, isValidElement, type ReactNode } from "react";
 import Image from "next/image";
 import type { MDXRemoteProps } from "next-mdx-remote/rsc";
+import { Carousel, type Slide } from "./Carousel";
+
+// Finds every image placed between <Carousel> and </Carousel>
+function collectImages(node: ReactNode): Slide[] {
+  return Children.toArray(node).flatMap((child) => {
+    if (!isValidElement(child)) return [];
+    const props = child.props as { src?: unknown; alt?: string; children?: ReactNode };
+    if (typeof props.src === "string") {
+      return [{ src: props.src, alt: props.alt ?? "" }];
+    }
+    return collectImages(props.children);
+  });
+}
 
 export const mdxComponents: MDXRemoteProps["components"] = {
+  Carousel: ({ children }: { children?: ReactNode }) => (
+    <Carousel images={collectImages(children)} />
+  ),
   h2: (props) => (
     <h2
       {...props}
