@@ -1,128 +1,171 @@
-import React from "react";
+import Image from "next/image";
 import { notFound } from "next/navigation";
-import { projects } from "@/data/projects";
+import { MDXRemote } from "next-mdx-remote/rsc";
+import rehypeSlug from "rehype-slug";
+import { getAllProjects, getProject } from "@/lib/projects";
+import { getHeadings } from "@/lib/toc";
+import { mdxComponents } from "@/components/mdx/mdx-components";
 import { TableOfContents } from "@/components/sections/TableOfContents";
 
-// Build static params from project data
+type Params = { slug: string };
+
+const container = {
+  maxWidth: "var(--content-max-width)",
+  paddingInline: "var(--content-padding)",
+};
+
+const prose = [
+  "text-body-2 leading-[1.75] text-text-secondary break-words",
+  "[&_h2]:mt-20 [&_h2]:mb-5 [&_h2]:text-3xl [&_h2]:font-bold [&_h2]:leading-tight [&_h2]:tracking-tight [&_h2]:text-text-primary [&_h2]:text-balance",
+  "[&_h2:first-child]:mt-0",
+  "[&_h3]:mt-10 [&_h3]:mb-3 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-text-primary",
+  "[&_p]:my-5 [&_p]:text-pretty [&_ul]:my-5 [&_ol]:my-5 [&_li]:my-2",
+  "[&_strong]:font-semibold [&_strong]:text-text-primary",
+].join(" ");
+
 export function generateStaticParams() {
-  return projects.map((p) => ({ slug: p.slug }));
+  return getAllProjects().map((p) => ({ slug: p.slug }));
 }
 
-// Metadata
-export function generateMetadata({ params }: { params: { slug: string } }) {
-  const project = projects.find((p) => p.slug === params.slug);
-  if (!project) return {};
+export async function generateMetadata({ params }: { params: Promise<Params> }) {
+  const { slug } = await params;
+  const result = getProject(slug);
+  if (!result) return {};
+  const { meta } = result;
+
   return {
-    title: `${project.title} — Sachin`,
-    description: project.summary,
+    title: `${meta.title} | Sachin`,
+    description: meta.description ?? meta.summary,
+    openGraph: {
+      title: meta.title,
+      description: meta.description ?? meta.summary,
+      images: meta.hero ? [meta.hero] : [],
+    },
   };
 }
 
-// Placeholder TOC items — will be derived from real MDX headings later
-const PLACEHOLDER_TOC = [
-  { id: "overview", text: "Overview", level: 2 as const },
-  { id: "problem", text: "Problem", level: 2 as const },
-  { id: "process", text: "Process", level: 2 as const },
-  { id: "solution", text: "Solution", level: 2 as const },
-  { id: "outcome", text: "Outcome", level: 2 as const },
-];
+export default async function CaseStudyPage({ params }: { params: Promise<Params> }) {
+  const { slug } = await params;
+  const result = getProject(slug);
+  if (!result) notFound();
 
-export default function CaseStudyPage({ params }: { params: { slug: string } }) {
-  const project = projects.find((p) => p.slug === params.slug);
-  if (!project) notFound();
+  const { meta: project, content } = result;
+  const headings = getHeadings(content);
+  const tags = project.tags ?? [];
+  const metrics = project.metrics ?? [];
+
+  const meta = [
+    { term: "Client", value: project.client },
+    { term: "Role", value: project.role },
+    { term: "Team", value: project.team },
+    { term: "Duration", value: project.duration },
+    { term: "Year", value: project.year },
+    { term: "Platforms", value: project.platforms?.join(", ") },
+    { term: "Tools", value: project.tools?.join(", ") },
+  ].filter((m) => m.value);
+
+  const links = [
+    { label: "Live site", href: project.links?.live },
+    { label: "Prototype", href: project.links?.prototype },
+    { label: "Figma file", href: project.links?.figma },
+    { label: "Case study PDF", href: project.links?.caseStudyPdf },
+  ].filter((l) => l.href);
 
   return (
     <>
-      {/* Hero block */}
-      <div
-        className="border-b border-outline"
-        style={{ paddingBlock: "var(--space-3xl)" }}
-      >
-        <div
-          className="mx-auto"
-          style={{
-            maxWidth: "var(--content-max-width)",
-            paddingInline: "var(--content-padding)",
-          }}
-        >
-          {/* Tags */}
-          <div className="flex flex-wrap gap-2 mb-6">
-            {project.tags.map((tag) => (
-              <span
+      <header className="mx-auto pt-24 pb-16 md:pt-32 md:pb-24" style={container}>
+        {tags.length > 0 && (
+          <ul className="mb-6 flex flex-wrap gap-2">
+            {tags.map((tag) => (
+              <li
                 key={tag}
-                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-body-4 font-medium bg-secondary text-on-secondary"
+                className="rounded-full bg-secondary px-3 py-1 text-body-4 font-medium text-on-secondary"
               >
                 {tag}
-              </span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <h1
+          className="max-w-4xl font-extrabold tracking-tight text-balance text-text-primary"
+          style={{
+            fontSize: "clamp(2.25rem, 4vw + 1rem, var(--heading-h1-font-size))",
+            lineHeight: 1.05,
+          }}
+        >
+          {project.title}
+        </h1>
+
+        <p className="mt-6 max-w-2xl text-body-1 leading-relaxed text-pretty text-text-secondary">
+          {project.summary}
+        </p>
+
+        <dl className="mt-12 grid grid-cols-2 gap-x-8 gap-y-8 border-t border-outline pt-8 sm:grid-cols-3 lg:grid-cols-4">
+          {meta.map(({ term, value }) => (
+            <div key={term}>
+              <dt className="text-body-4 text-text-secondary">{term}</dt>
+              <dd className="mt-1.5 text-body-3 font-medium text-text-primary">{value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {links.length > 0 && (
+          <div className="mt-10 flex flex-wrap gap-3">
+            {links.map((l) => (
+              <a
+                key={l.label}
+                href={l.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-full border border-outline px-5 py-2.5 text-body-3 font-medium text-text-primary transition-colors hover:border-primary hover:text-primary"
+              >
+                {l.label}
+              </a>
             ))}
           </div>
+        )}
 
-          {/* Title */}
-          <h1
-            className="font-extrabold tracking-tight text-text-primary mb-4"
-            style={{
-              fontSize: "clamp(2rem, 4vw + 1rem, var(--heading-h1-font-size))",
-              lineHeight: 1.1,
-            }}
-          >
-            {project.title}
-          </h1>
+        {project.hero && (
+          <div className="relative mt-16 aspect-[16/9] overflow-hidden rounded-2xl bg-surface-alt">
+            <Image
+              src={project.hero}
+              alt={project.coverAlt ?? project.title}
+              fill
+              priority
+              sizes="(min-width: 1280px) 1200px, 100vw"
+              className="object-cover"
+            />
+          </div>
+        )}
 
-          {/* Summary */}
-          <p className="text-body-1 text-text-secondary max-w-2xl mb-10">
-            {project.summary}
-          </p>
-
-          {/* Meta grid */}
-          <dl className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:flex lg:gap-12">
-            {[
-              { term: "Role", value: project.role },
-              { term: "Timeline", value: project.timeline },
-              { term: "Tools", value: project.tools.join(", ") },
-            ].map(({ term, value }) => (
-              <div key={term} className="flex flex-col gap-1">
-                <dt className="text-body-4 font-semibold uppercase tracking-widest text-text-secondary">
-                  {term}
-                </dt>
-                <dd className="text-body-3 font-medium text-text-primary">{value}</dd>
+        {metrics.length > 0 && (
+          <dl className="mt-16 grid grid-cols-2 gap-8 sm:grid-cols-3">
+            {metrics.map((m) => (
+              <div key={m.label} className="flex flex-col-reverse gap-2 border-t border-outline pt-6">
+                <dt className="text-body-3 text-text-secondary">{m.label}</dt>
+                <dd className="text-4xl font-extrabold tracking-tight text-primary">{m.value}</dd>
               </div>
             ))}
           </dl>
-        </div>
-      </div>
+        )}
+      </header>
 
-      {/* Content area: sidebar TOC + body */}
-      <div
-        className="mx-auto py-16"
-        style={{
-          maxWidth: "var(--content-max-width)",
-          paddingInline: "var(--content-padding)",
-        }}
-      >
-        <div className="lg:grid lg:grid-cols-[220px_1fr] lg:gap-16">
-          {/* Sidebar TOC (desktop) / Dropdown (mobile) */}
-          <TableOfContents items={PLACEHOLDER_TOC} />
+      <div className="mx-auto pb-32" style={container}>
+        <div className="mx-auto max-w-[680px]">
+          <TableOfContents items={headings} />
 
-          {/* Case study body */}
-          <article
-            className="min-w-0 max-w-[720px] prose-content"
-            style={{ wordBreak: "break-word" }}
-          >
-            {/* Placeholder content — replace with real MDX body */}
-            {PLACEHOLDER_TOC.map(({ id, text }) => (
-              <section key={id} className="mb-12">
-                <h2
-                  id={id}
-                  className="text-heading-h4 font-bold tracking-tight text-text-primary mb-4"
-                >
-                  {text}
-                </h2>
-                <p className="text-body-2 text-text-secondary leading-relaxed">
-                  This section covers the <strong>{text.toLowerCase()}</strong> phase of the
-                  project. Replace this placeholder with your actual case study content.
-                </p>
-              </section>
-            ))}
+          <article className={`min-w-0 prose-content ${prose}`}>
+            {project.confidential && (
+              <p className="rounded-2xl border border-outline p-4 text-body-3">
+                Some details are confidential. Full details available on request.
+              </p>
+            )}
+            <MDXRemote
+              source={content}
+              components={mdxComponents}
+              options={{ mdxOptions: { rehypePlugins: [rehypeSlug] } }}
+            />
           </article>
         </div>
       </div>

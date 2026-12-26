@@ -1,103 +1,123 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { CaretDown } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+import { useLenis } from "lenis/react";
+import type { Heading } from "@/lib/toc";
 
-interface TocItem {
-  id: string;
-  text: string;
-  level: 2 | 3;
-}
+const OFFSET = 112; // matches scroll-mt-28 on headings
 
-interface TableOfContentsProps {
-  items: TocItem[];
-}
+export function TableOfContents({ items }: { items: Heading[] }) {
+  const sections = items.filter((h) => h.level === 2);
+  const [active, setActive] = useState(sections[0]?.id);
+  const [visible, setVisible] = useState(false);
+  const lenis = useLenis();
 
-export function TableOfContents({ items }: TableOfContentsProps) {
-  const [activeId, setActiveId] = useState<string>(items[0]?.id ?? "");
-  const observerRef = useRef<IntersectionObserver | null>(null);
-
-  // Highlight active heading via IntersectionObserver
   useEffect(() => {
-    if (items.length === 0) return;
+    const ids = items.filter((h) => h.level === 2).map((h) => h.id);
+    const update = () => {
+      // Show the rail once the first heading reaches the middle of the screen
+      const first = document.getElementById(ids[0]);
+      setVisible(
+        !!first && first.getBoundingClientRect().top <= window.innerHeight * 0.5
+      );
 
-    observerRef.current?.disconnect();
-
-    const headingEls = items
-      .map(({ id }) => document.getElementById(id))
-      .filter(Boolean) as HTMLElement[];
-
-    observerRef.current = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setActiveId(entry.target.id);
-            break;
-          }
-        }
-      },
-      { rootMargin: "-80px 0px -60% 0px", threshold: 0 }
-    );
-
-    headingEls.forEach((el) => observerRef.current!.observe(el));
-
-    return () => observerRef.current?.disconnect();
+      let current = ids[0];
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.4) current = id;
+      }
+      const atBottom =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 2;
+      setActive(atBottom ? ids[ids.length - 1] : current);
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
   }, [items]);
 
-  if (items.length === 0) return null;
+  const handleClick = (e: React.MouseEvent, id: string) => {
+    e.preventDefault();
+    const el = document.getElementById(id);
+    if (!el) return;
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (lenis) {
+      lenis.scrollTo(el, { offset: -OFFSET, duration: 1.2, immediate: reduce });
+    } else {
+      window.scrollTo({
+        top: el.getBoundingClientRect().top + window.scrollY - OFFSET,
+        behavior: reduce ? "auto" : "smooth",
+      });
+    }
+    history.replaceState(null, "", `#${id}`);
+  };
+
+  if (sections.length === 0) return null;
 
   return (
     <>
-      {/* Desktop: sticky sidebar — shown via parent layout, hidden on mobile */}
-      <nav
-        aria-label="On this page"
-        className="hidden lg:block sticky top-[calc(var(--header-height)+2rem)] self-start"
-      >
-        <p className="text-body-4 font-semibold uppercase tracking-widest text-text-secondary mb-4">
+      {/* Small screens: no hover, so use a native disclosure */}
+      <details className="mb-10 rounded-2xl border border-outline px-4 py-3 lg:hidden">
+        <summary className="cursor-pointer text-body-3 font-medium text-text-primary">
           On this page
-        </p>
-        <ul className="flex flex-col gap-1">
-          {items.map(({ id, text, level }) => (
-            <li key={id}>
+        </summary>
+        <ul className="mt-2">
+          {sections.map((h) => (
+            <li key={h.id}>
               <a
-                href={`#${id}`}
-                className={[
-                  "block py-1 text-body-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm",
-                  level === 3 ? "pl-4" : "",
-                  activeId === id
-                    ? "text-primary font-semibold"
-                    : "text-text-secondary hover:text-text-primary",
-                ].join(" ")}
+                href={`#${h.id}`}
+                onClick={(e) => handleClick(e, h.id)}
+                className="block py-2 text-body-3 text-text-secondary"
               >
-                {text}
+                {h.text}
               </a>
             </li>
           ))}
         </ul>
-      </nav>
-
-      {/* Mobile: compact <details> dropdown */}
-      <details className="lg:hidden mb-8 border border-outline rounded-xl overflow-hidden">
-        <summary className="flex items-center justify-between px-4 py-3 cursor-pointer text-body-3 font-semibold text-text-primary select-none list-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
-          On this page
-          <CaretDown size={16} className="transition-transform duration-200 details-open:rotate-180" />
-        </summary>
-        <nav aria-label="On this page mobile" className="px-4 pb-3 flex flex-col gap-1">
-          {items.map(({ id, text, level }) => (
-            <a
-              key={id}
-              href={`#${id}`}
-              className={[
-                "block py-1 text-body-3 text-text-secondary hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm",
-                level === 3 ? "pl-4" : "",
-                activeId === id ? "text-primary font-semibold" : "",
-              ].join(" ")}
-            >
-              {text}
-            </a>
-          ))}
-        </nav>
       </details>
+
+      {/* Desktop: lines that expand on hover or keyboard focus */}
+      <nav
+        aria-label="On this page"
+        className={`group fixed left-3 top-1/2 z-[2147483647] hidden -translate-y-1/2 transition-all duration-500 ease-out motion-reduce:transition-none lg:block ${
+          visible ? "visible translate-x-0 opacity-100" : "invisible -translate-x-3 opacity-0"
+        }`}
+      >
+        <ul className="max-h-[80vh] overflow-y-auto rounded-2xl border border-transparent p-2 transition-[background-color,border-color,box-shadow] duration-300 group-hover:border-outline group-hover:bg-surface-alt group-hover:shadow-xl group-has-[:focus-visible]:border-outline group-has-[:focus-visible]:bg-surface-alt">
+          {sections.map((h, i) => {
+            const isActive = active === h.id;
+            return (
+              <li key={h.id}>
+                <a
+                  href={`#${h.id}`}
+                  onClick={(e) => handleClick(e, h.id)}
+                  aria-current={isActive ? "location" : undefined}
+                  className={`flex items-center rounded-lg px-2 py-2 text-body-3 transition-colors ${
+                    isActive
+                      ? "text-text-primary"
+                      : "text-text-secondary hover:text-text-primary"
+                  }`}
+                >
+                  <span className="flex w-8 shrink-0">
+                    <span
+                      className={`h-0.5 rounded-full bg-current transition-all duration-300 ${
+                        isActive ? "w-8" : "w-4 opacity-60"
+                      }`}
+                    />
+                  </span>
+                  <span className="flex max-w-0 gap-3 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-300 group-hover:max-w-xs group-hover:pl-4 group-hover:opacity-100 group-has-[:focus-visible]:max-w-xs group-has-[:focus-visible]:pl-4 group-has-[:focus-visible]:opacity-100">
+                    <span className="tabular-nums opacity-60">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <span className="truncate">{h.text}</span>
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
     </>
   );
 }
