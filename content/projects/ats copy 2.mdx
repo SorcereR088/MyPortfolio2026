@@ -1,0 +1,140 @@
+---
+# ─── Identity ──────────────────────────────────────────
+title: "ATS: AI-Assisted Recruitment Platform"
+slug: "ats3"
+summary: "Designing one connected hiring flow for HR teams and candidates, from vacancy setup and CV screening to interviews and offers."
+description: "Case study: designing a single-tenant, AI-assisted ATS with an HR admin panel and a candidate portal, from vacancy setup and screening to interviews and offers."
+
+# ─── Visibility and ordering ───────────────────────────
+featured: true
+published: true                 # switch to true once TODOs and images are done
+order: 5
+publishedAt: "2026-12-26"
+updatedAt: "2026-12-26"
+
+# ─── Context (hero meta row) ───────────────────────────
+client: ""                       # TODO: client or company name, if you can share it
+year: "2026"
+duration: "Ongoing, 300+ design hours"
+role: "Product ownership, research, flows, systems, UI design"
+team: "1 lead designer, 1 junior developer"
+platforms: ["Web", "Mobile web"]
+category: "Product Design"
+type: "Web App"
+tags: ["UX Design", "Design System", "ATS", "AI", "B2B"]
+tools: ["Figma", "Tailwind CSS", "Mermaid"]
+
+# ─── Media ─────────────────────────────────────────────
+cover: "/projects/ATS/ATS.jpg"        # 16:10
+hero: "/projects/ATS/ATS.jpg"          # 16:9
+coverAlt: "ATS admin dashboard alongside the mobile candidate portal"
+accent: "#4F46E5"
+
+# ─── Links (all optional) ──────────────────────────────
+links:
+  live: ""
+  prototype: ""
+  figma: ""
+  caseStudyPdf: ""
+
+# ─── Outcome stats ─────────────────────────────────────
+metrics: []                      # no measured results yet
+
+# ─── Access ────────────────────────────────────────────
+confidential: false              # TODO: set true if the client needs it
+password: ""
+---
+
+## Overview
+
+An AI-assisted applicant tracking system with two sides: an admin panel for HR teams and a portal for candidates. It brings vacancy setup, screening, assessments, interviews and offers into one connected flow. The design is largely in place and still being refined.
+
+![Admin panel and candidate portal](/projects/ATS/ATS.jpg)
+
+## Context
+
+### The problem
+
+Hiring involves many hand-offs between HR, reviewers, interviewers and candidates. Each vacancy can need a different process, and everyone needs to know what happens next.
+
+### The goal
+
+Let HR shape a hiring process per vacancy, and give candidates a simple, clear way to apply and follow their progress.
+
+### My involvement
+
+Lead designer and product owner. I made the architecture and UX decisions and worked directly with a junior developer on handoff.
+
+## Research
+
+### What we looked at
+
+Competitor audits across ATS products (Greenhouse, Lever, Workable, Manatal, Ashby), assessment tools (HackerRank, Codility) and job platforms (LinkedIn, Indeed, Upwork).
+
+### What shaped the design
+
+- Candidates need to know where they stand, not every internal stage
+- Scheduled interviews and deadline-based reviews are different kinds of work
+- Interviewers should score before seeing anyone else's opinion
+
+![Competitor audit](/projects/ATS/ATS.jpg)
+
+## Process
+
+### Key decision 1: Flexible pipeline, fixed ends
+
+A fully open builder offers freedom but can break reporting and status logic. Applied, Hired and Rejected are locked, while HR adds SME Review, Assessment and Interview stages in between.
+
+![Pipeline builder](/projects/ats/decision-pipeline.webp)
+
+### Key decision 2: Four phases for candidates
+
+Showing every internal stage risks exposing the process and inviting gaming. Candidates see four phases: Applied, In Review, Interview/Assessment and Decision, with a clear "Next up" action.
+
+![My Applications](/projects/ats/decision-applications.webp)
+
+### Key decision 3: HR writes the screening questions
+
+The earlier idea was AI-generated questions for each candidate at apply time. Reliability and speed concerns led to HR-authored questions, set once per vacancy.
+
+![Pre-screening setup](/projects/ats/decision-prescreening.webp)
+
+### Key decision 4: Scoring without anchoring
+
+Other interviewers' scores stay hidden until you submit. Results appear as a distribution instead of one blended percentage, which would suggest false precision.
+
+![Interview scorecard](/projects/ats/decision-scorecard.webp)
+
+### Design system and details
+
+- Indigo primary on a neutral base, with primitive, semantic and component tokens
+- Color signals a change of state. Categories use neutral badges and icons
+- Explicit buttons instead of clickable cards
+- Admin designed at 1440px, candidate portal mobile-first at 390px
+
+![Design system](/projects/ats/design-system.webp)
+
+## Validation
+
+### How we tested
+
+Formal usability testing has not been run yet. Decisions so far were checked against competitor patterns and UX principles.
+
+### What changed after testing
+
+To be added after testing with HR users and candidates.
+
+## Outcome
+
+### Results
+
+No measured results yet. The work so far covers the core admin and candidate journeys, including vacancy creation, applications, assessments, interviews and offers. Audio and video screening is deferred to a later phase.
+
+### Final screens
+
+![Admin dashboard](/projects/ats/final-dashboard.webp)
+![Candidate portal](/projects/ats/final-candidate.webp)
+
+## Reflection
+
+Settling terms and system rules early, such as keeping "Do Not Proceed" separate from "Rejected", helped keep later screens consistent. Next, I would test the key flows with real users before adding more scope.
