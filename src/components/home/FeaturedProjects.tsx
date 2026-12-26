@@ -1,6 +1,11 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import {
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useSpring,
+} from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -12,47 +17,37 @@ export type FeaturedProject = {
   href: string;
 };
 
-// Mock data. Replace with your MDX frontmatter later and pass it in via props.
-const mockProjects: FeaturedProject[] = [
-  {
-    slug: "viatv-redesign",
-    title: "ViaTV Redesign",
-    cover: "https://picsum.photos/id/1015/1280/720",
-    href: "#",
-  },
-  {
-    slug: "project-two",
-    title: "Project Two",
-    cover: "https://picsum.photos/id/1043/1280/720",
-    href: "#",
-  },
-  {
-    slug: "project-three",
-    title: "Project Three",
-    cover: "https://picsum.photos/id/1056/1280/720",
-    href: "#",
-  },
-  {
-    slug: "project-four",
-    title: "Project Four",
-    cover: "https://picsum.photos/id/1069/1280/720",
-    href: "#",
-  },
-];
-
 // Navbar is h-14 (56px). Keep in sync with the top-14 / 3.5rem classes below.
 const NAVBAR_H = 56;
 
 const spring = { type: "spring", stiffness: 260, damping: 32 } as const;
 
 export default function FeaturedProjects({
-  projects = mockProjects,
+  projects,
 }: {
-  projects?: FeaturedProject[];
+  projects: FeaturedProject[];
 }) {
   const [active, setActive] = useState(0);
   const itemRefs = useRef<(HTMLElement | null)[]>([]);
   const total = projects.length;
+
+  // Circle that replaces the cursor over project images (mouse only)
+  const [showCursor, setShowCursor] = useState(false);
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const smoothX = useSpring(x, { stiffness: 500, damping: 40 });
+  const smoothY = useSpring(y, { stiffness: 500, damping: 40 });
+
+  const moveCursor = (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    x.set(e.clientX);
+    y.set(e.clientY);
+    if (!showCursor) {
+      smoothX.jump(e.clientX);
+      smoothY.jump(e.clientY);
+      setShowCursor(true);
+    }
+  };
 
   // The image crossing the center of the visible area (below the navbar) becomes active.
   useEffect(() => {
@@ -110,7 +105,7 @@ export default function FeaturedProjects({
         type="button"
         onClick={() => goTo(i)}
         aria-current={isActive}
-        className={`text-right text-heading-h5 transition-colors duration-300 ${
+        className={`cursor-pointer text-right text-heading-h5 transition-colors duration-300 ${
           isActive
             ? "font-medium text-[var(--text-primary)]"
             : "text-[var(--text-disabled)] hover:text-[var(--text-secondary)]"
@@ -183,7 +178,9 @@ export default function FeaturedProjects({
               >
                 <Link
                   href={p.href}
-                  className="group relative block aspect-video overflow-hidden"
+                  onPointerMove={moveCursor}
+                  onPointerLeave={() => setShowCursor(false)}
+                  className="group relative block aspect-video overflow-hidden [@media(pointer:fine)]:cursor-none"
                 >
                   <Image
                     src={p.cover}
@@ -222,6 +219,23 @@ export default function FeaturedProjects({
           </ul>
         </div>
       </div>
+
+      {/* Kept outside the cards: their CSS filter would break fixed positioning */}
+      <motion.div
+        aria-hidden="true"
+        className="pointer-events-none fixed left-0 top-0 z-[100]"
+        style={{ x: smoothX, y: smoothY }}
+      >
+        <motion.span
+          initial={false}
+          animate={{ scale: showCursor ? 1 : 0, opacity: showCursor ? 0.8 : 0 }}
+          transition={{ duration: 0.25 }}
+          className="absolute -left-10 -top-10 flex h-20 w-20 flex-col items-center justify-center rounded-full bg-[var(--text-primary)] text-center text-body-4 font-semibold leading-tight text-[var(--background)]"
+        >
+          <span>View</span>
+          <span>project</span>
+        </motion.span>
+      </motion.div>
     </section>
   );
 }

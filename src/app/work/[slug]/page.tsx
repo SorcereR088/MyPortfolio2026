@@ -1,11 +1,11 @@
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import rehypeSlug from "rehype-slug";
 import { getAllProjects, getProject } from "@/lib/projects";
 import { getHeadings } from "@/lib/toc";
 import { mdxComponents } from "@/components/mdx/mdx-components";
+import { BackLink } from "@/components/sections/BackLink";
 import { TableOfContents } from "@/components/sections/TableOfContents";
 
 type Params = { slug: string };
@@ -74,17 +74,15 @@ export default async function CaseStudyPage({ params }: { params: Promise<Params
 
   return (
     <>
-      <header className="mx-auto pt-8 pb-16 md:pt-12 md:pb-24" style={container}>
-        <Link
-          href="/work"
-          className="group mb-10 inline-flex items-center gap-2 text-body-3 font-medium text-text-secondary transition-colors hover:text-text-primary"
-        >
-          <span aria-hidden="true" className="transition-transform group-hover:-translate-x-1">
-            &#8592;
-          </span>
-          Back to work
-        </Link>
+      {/* Outside the header so it stays stuck for the whole page */}
+      <div
+        className="pointer-events-none sticky top-[4.5rem] z-40 mx-auto mt-6 w-full"
+        style={container}
+      >
+        <BackLink />
+      </div>
 
+      <header className="mx-auto pt-8 pb-16 md:pb-24" style={container}>
         {tags.length > 0 && (
           <ul className="mb-6 flex flex-wrap gap-2">
             {tags.map((tag) => (
